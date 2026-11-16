@@ -14,6 +14,7 @@ class ConversacionesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final usuario = FirebaseAuth.instance.currentUser;
+    final servicio = ChatService();
 
     return Scaffold(
       backgroundColor: _fondo,
@@ -24,9 +25,11 @@ class ConversacionesPage extends StatelessWidget {
         foregroundColor: Colors.white,
       ),
       body: usuario == null
-          ? const Center(child: Text('Iniciá sesión para ver tus conversaciones.'))
+          ? const Center(
+              child: Text('Iniciá sesión para ver tus conversaciones.'),
+            )
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: ChatService().conversacionesDelUsuario(),
+              stream: servicio.conversacionesDelUsuario(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return const Center(
@@ -65,7 +68,10 @@ class ConversacionesPage extends StatelessWidget {
                           SizedBox(height: 14),
                           Text(
                             'Todavía no tenés conversaciones',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 17,
+                            ),
                           ),
                           SizedBox(height: 7),
                           Text(
@@ -89,34 +95,79 @@ class ConversacionesPage extends StatelessWidget {
                     final dueno = (datos['idDueno'] ?? '').toString();
                     final remitente = (datos['idRemitente'] ?? '').toString();
                     final otro = usuario.uid == dueno ? remitente : dueno;
-                    final nombre = (datos['nombreMascota'] ?? 'Mascota').toString();
+                    final nombre = (datos['nombreMascota'] ?? 'Mascota')
+                        .toString();
 
-                    return Card(
-                      color: Colors.white,
-                      elevation: 1,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFE8F5F4),
-                          child: Icon(Icons.pets, color: _verde),
-                        ),
-                        title: Text(
-                          nombre,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          'Conversación privada · ${otro.isEmpty ? 'Usuario' : 'Participante ${otro.substring(0, otro.length > 7 ? 7 : otro.length)}…'}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right, color: _verde),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ChatPage(conversacionId: doc.id),
+                    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: servicio.mensajesNoLeidos(doc.id),
+                      builder: (context, mensajesSnapshot) {
+                        var pendientes = 0;
+                        if (mensajesSnapshot.hasData) {
+                          pendientes = mensajesSnapshot.data!.docs.where((
+                            mensaje,
+                          ) {
+                            final contenido = mensaje.data();
+                            return contenido['remitenteId'] != usuario.uid &&
+                                contenido['leido'] != true;
+                          }).length;
+                        }
+
+                        return Card(
+                          color: Colors.white,
+                          elevation: 1,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
                           ),
-                        ),
-                      ),
+                          child: ListTile(
+                            leading: const CircleAvatar(
+                              backgroundColor: Color(0xFFE8F5F4),
+                              child: Icon(Icons.pets, color: _verde),
+                            ),
+                            title: Text(
+                              nombre,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Conversación privada · ${otro.isEmpty ? 'Usuario' : 'Participante ${otro.substring(0, otro.length > 7 ? 7 : otro.length)}…'}',
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (pendientes > 0)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 5,
+                                    ),
+                                    decoration: const BoxDecoration(
+                                      color: _verde,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Text(
+                                      pendientes > 99 ? '99+' : '$pendientes',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(width: 6),
+                                const Icon(Icons.chevron_right, color: _verde),
+                              ],
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ChatPage(conversacionId: doc.id),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     );
                   },
                 );

@@ -86,10 +86,10 @@ class AutenticacionViewModel extends ChangeNotifier {
     }
   }
 
-  Future<bool> iniciarSesion(
-    String email,
-    String contrasena,
-  ) async {
+Future<bool> iniciarSesion(
+  String email,
+  String contrasena,
+) async {
     _cargando = true;
     _mensajeError = null;
     notifyListeners();
@@ -132,7 +132,7 @@ class AutenticacionViewModel extends ChangeNotifier {
     }
   }
 
-  Future<bool> iniciarSesionConGoogle() async {
+  Future<bool> iniciarSesionConGoogle({required bool aceptarTerminos}) async {
     _cargando = true;
     _mensajeError = null;
     notifyListeners();
@@ -183,8 +183,26 @@ class AutenticacionViewModel extends ChangeNotifier {
         return false;
       }
 
+      final documentoUsuario = await _firestore
+          .collection('usuarios')
+          .doc(usuario.uid)
+          .get();
+      final datosUsuario = documentoUsuario.data() ?? {};
+      final aceptacion = datosUsuario['aceptacionLegal'];
+      final yaAcepto = aceptacion is Map && aceptacion['aceptado'] == true;
+
+      if (!yaAcepto && !aceptarTerminos) {
+        await _autenticacion.signOut();
+        _mensajeError =
+            'Para crear tu cuenta con Google, marcá primero la aceptación de los Términos y la Política de Privacidad y volvé a intentarlo.';
+        _cargando = false;
+        notifyListeners();
+        return false;
+      }
+
       await _crearDocumentoUsuarioSiNoExiste(
         usuario,
+        aceptarTerminos: aceptarTerminos,
       );
 
       await configurarNotificaciones();
@@ -241,8 +259,9 @@ class AutenticacionViewModel extends ChangeNotifier {
     String nombre,
     String apellido,
     String email,
-    String contrasena,
-  ) async {
+    String contrasena, {
+    required bool aceptarTerminos,
+  }) async {
     _cargando = true;
     _mensajeError = null;
     notifyListeners();
@@ -273,6 +292,7 @@ class AutenticacionViewModel extends ChangeNotifier {
         'email': email,
         'fechaRegistro': FieldValue.serverTimestamp(),
         'activo': true,
+        'aceptacionLegal': _datosAceptacionLegal(),
       });
 
       await configurarNotificaciones();
@@ -314,14 +334,23 @@ class AutenticacionViewModel extends ChangeNotifier {
   }
 
   Future<void> _crearDocumentoUsuarioSiNoExiste(
-    User usuario,
-  ) async {
+    User usuario, {
+    required bool aceptarTerminos,
+  }) async {
     final documento = await _firestore
         .collection('usuarios')
         .doc(usuario.uid)
         .get();
 
     if (documento.exists) {
+      final datos = documento.data() ?? {};
+      final aceptacion = datos['aceptacionLegal'];
+      final yaAcepto = aceptacion is Map && aceptacion['aceptado'] == true;
+      if (aceptarTerminos && !yaAcepto) {
+        await documento.reference.set({
+          'aceptacionLegal': _datosAceptacionLegal(),
+        }, SetOptions(merge: true));
+      }
       return;
     }
 
@@ -350,8 +379,15 @@ class AutenticacionViewModel extends ChangeNotifier {
       'email': usuario.email ?? '',
       'fechaRegistro': FieldValue.serverTimestamp(),
       'activo': true,
+      if (aceptarTerminos) 'aceptacionLegal': _datosAceptacionLegal(),
     });
   }
+
+  Map<String, dynamic> _datosAceptacionLegal() => {
+        'aceptado': true,
+        'version': '1.0',
+        'fechaAceptacion': FieldValue.serverTimestamp(),
+      };
 
   Future<void> cerrarSesion() async {
     await _autenticacion.signOut();

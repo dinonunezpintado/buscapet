@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../viewmodel/autenticacion_view_model.dart';
 import 'inicio_page.dart';
+import 'terminos_condiciones_page.dart';
+import 'politica_privacidad_page.dart';
 
 class RegistroPage extends StatefulWidget {
   const RegistroPage({super.key});
@@ -11,6 +13,8 @@ class RegistroPage extends StatefulWidget {
 }
 
 class _RegistroPageState extends State<RegistroPage> {
+  bool _aceptoDocumentos = false;
+
   final AutenticacionViewModel _viewModel =
       AutenticacionViewModel();
 
@@ -81,6 +85,13 @@ class _RegistroPageState extends State<RegistroPage> {
       return;
     }
 
+    if (!_aceptoDocumentos) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tenés que aceptar los Términos y la Política de Privacidad.')),
+      );
+      return;
+    }
+
     if (contrasena != repetirContrasena) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -99,6 +110,7 @@ class _RegistroPageState extends State<RegistroPage> {
       apellido,
       email,
       contrasena,
+      aceptarTerminos: true,
     );
 
     if (!mounted) {
@@ -150,12 +162,13 @@ class _RegistroPageState extends State<RegistroPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // logo
-              const Center(
-                child: Icon(
-                  Icons.pets,
-                  size: 52,
-                  color: Color(0xFF20A39E),
+              // Logo oficial BUSCAPET
+              Center(
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  width: 245,
+                  height: 145,
+                  fit: BoxFit.contain,
                 ),
               ),
 
@@ -164,7 +177,7 @@ class _RegistroPageState extends State<RegistroPage> {
               // título
               const Center(
                 child: Text(
-                  '¡Bienvenido a BuscaPet!',
+                  '¡Bienvenido!',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -246,6 +259,31 @@ class _RegistroPageState extends State<RegistroPage> {
               ),
 
               const SizedBox(height: 18),
+
+              // aceptación de documentos legales
+              CheckboxListTile(
+                value: _aceptoDocumentos,
+                onChanged: (valor) => setState(() => _aceptoDocumentos = valor ?? false),
+                activeColor: const Color(0xFF20A39E),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                title: Wrap(
+                  children: [
+                    const Text('Acepto los ', style: TextStyle(fontSize: 13)),
+                    GestureDetector(
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TerminosCondicionesPage())),
+                      child: const Text('Términos y Condiciones', style: TextStyle(fontSize: 13, color: Color(0xFF20A39E), decoration: TextDecoration.underline)),
+                    ),
+                    const Text(' y la ', style: TextStyle(fontSize: 13)),
+                    GestureDetector(
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PoliticaPrivacidadPage())),
+                      child: const Text('Política de Privacidad', style: TextStyle(fontSize: 13, color: Color(0xFF20A39E), decoration: TextDecoration.underline)),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 8),
 
               // botón crear cuenta
               Container(

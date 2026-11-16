@@ -12,8 +12,10 @@ class ChatService {
   }
 
   bool _premiumVigente(Map<String, dynamic>? datos) {
-    if (datos == null || datos['esPremium'] != true ||
-        datos['estadoPlan'] != 'premium') return false;
+    if (datos == null ||
+        datos['esPremium'] != true ||
+        datos['estadoPlan'] != 'premium')
+      return false;
 
     final fin = datos['fechaFinPremium'];
     DateTime? fechaFin;
@@ -47,13 +49,16 @@ class ChatService {
       throw Exception('El aviso no tiene todos los datos necesarios.');
     }
 
-    final publicacionDoc =
-        await _db.collection('publicaciones').doc(publicacionId).get();
+    final publicacionDoc = await _db
+        .collection('publicaciones')
+        .doc(publicacionId)
+        .get();
     if (!_premiumVigente(publicacionDoc.data())) {
-      throw Exception('El chat está disponible únicamente mientras el Premium de esta publicación esté vigente.');
+      throw Exception(
+        'El chat está disponible únicamente mientras el Premium de esta publicación esté vigente.',
+      );
     }
 
-    // El ID del aviso evita crear conversaciones duplicadas.
     final conversacionRef = _db.collection('conversaciones').doc(avisoId);
     final existente = await conversacionRef.get();
 
@@ -79,21 +84,35 @@ class ChatService {
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>> conversacionesDelUsuario() {
-    return _db.collection('conversaciones')
+    return _db
+        .collection('conversaciones')
         .where('participantes', arrayContains: _uid)
         .snapshots();
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>> mensajes(String conversacionId) {
-    return _db.collection('conversaciones')
+    return _db
+        .collection('conversaciones')
         .doc(conversacionId)
         .collection('mensajes')
         .orderBy('fechaCreacion')
         .snapshots();
   }
 
+  /// Stream de mensajes para calcular los pendientes de lectura.
+  Stream<QuerySnapshot<Map<String, dynamic>>> mensajesNoLeidos(
+    String conversacionId,
+  ) {
+    return _db
+        .collection('conversaciones')
+        .doc(conversacionId)
+        .collection('mensajes')
+        .snapshots();
+  }
+
   Stream<DocumentSnapshot<Map<String, dynamic>>> conversacion(
-      String conversacionId) {
+    String conversacionId,
+  ) {
     return _db.collection('conversaciones').doc(conversacionId).snapshots();
   }
 
@@ -107,8 +126,9 @@ class ChatService {
       throw Exception('El mensaje no puede superar los 1000 caracteres.');
     }
 
-    final conversacionRef =
-        _db.collection('conversaciones').doc(conversacionId);
+    final conversacionRef = _db
+        .collection('conversaciones')
+        .doc(conversacionId);
     final conversacionDoc = await conversacionRef.get();
     if (!conversacionDoc.exists) {
       throw Exception('La conversación ya no existe.');
@@ -121,16 +141,39 @@ class ChatService {
     }
 
     final publicacionId = (datos['publicacionId'] ?? '').toString();
-    final publicacionDoc =
-        await _db.collection('publicaciones').doc(publicacionId).get();
+    final publicacionDoc = await _db
+        .collection('publicaciones')
+        .doc(publicacionId)
+        .get();
     if (!_premiumVigente(publicacionDoc.data())) {
-      throw Exception('El Premium venció. Podés consultar el historial, pero ya no enviar mensajes.');
+      throw Exception(
+        'El Premium venció. Podés consultar el historial, pero ya no enviar mensajes.',
+      );
     }
 
     await conversacionRef.collection('mensajes').add({
       'remitenteId': _uid,
       'texto': contenido,
       'fechaCreacion': FieldValue.serverTimestamp(),
+      'leido': false,
     });
+  }
+
+  /// Marca como leídos únicamente los mensajes recibidos por el usuario actual.
+  Future<void> marcarMensajesComoLeidos({
+    required List<QueryDocumentSnapshot<Map<String, dynamic>>> mensajes,
+  }) async {
+    final batch = _db.batch();
+    var cantidad = 0;
+
+    for (final mensaje in mensajes) {
+      final datos = mensaje.data();
+      if (datos['remitenteId'] != _uid && datos['leido'] != true) {
+        batch.update(mensaje.reference, {'leido': true});
+        cantidad++;
+      }
+    }
+
+    if (cantidad > 0) await batch.commit();
   }
 }

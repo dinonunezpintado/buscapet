@@ -1,5 +1,8 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+
+import '../services/notificaciones_service.dart';
 
 import '../models/publicacion.dart';
 import '../viewmodel/inicio_view_model.dart';
@@ -7,6 +10,7 @@ import 'mapa_page.dart';
 import 'detalle_publicacion_page.dart';
 import 'publicar_mascota_page.dart';
 import 'publicaciones_page.dart';
+import 'paywall_page.dart';
 import 'perfil_page.dart';
 import 'wearable/reloj_page.dart';
 
@@ -19,6 +23,11 @@ class InicioPage extends StatefulWidget {
 
 class _InicioPageState extends State<InicioPage> {
   final InicioViewModel _viewModel = InicioViewModel();
+  final NotificacionesService _notificacionesService = NotificacionesService();
+
+  StreamSubscription<ResumenNotificaciones>? _notificacionesSubscription;
+  int _cantidadNovedades = 0;
+  ResumenNotificaciones? _ultimoResumen;
 
   int _opcionSeleccionada = 0;
 
@@ -26,11 +35,59 @@ class _InicioPageState extends State<InicioPage> {
   void initState() {
     super.initState();
     _viewModel.addListener(_actualizarPantalla);
+    _escucharNotificaciones();
+  }
+
+  void _escucharNotificaciones() {
+    _notificacionesSubscription = _notificacionesService
+        .escucharResumen()
+        .listen(
+          (resumen) {
+            if (!mounted) return;
+
+            final resumenAnterior = _ultimoResumen;
+            _ultimoResumen = resumen;
+
+            setState(() {
+              _cantidadNovedades = resumen.total;
+            });
+
+            final llegaronMensajes =
+                resumenAnterior != null &&
+                resumen.mensajesNoLeidos > resumenAnterior.mensajesNoLeidos;
+            final llegaronAvisos =
+                resumenAnterior != null &&
+                resumen.avisosNuevos > resumenAnterior.avisosNuevos;
+
+            if (llegaronMensajes || llegaronAvisos) {
+              final mensaje = llegaronMensajes
+                  ? 'Tenés mensajes nuevos sin leer.'
+                  : 'Tenés avisos nuevos en BUSCAPET.';
+
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(mensaje),
+                    action: SnackBarAction(
+                      label: 'VER',
+                      onPressed: _abrirPerfil,
+                    ),
+                    backgroundColor: const Color(0xFF20A39E),
+                  ),
+                );
+            }
+          },
+          onError: (error) {
+            debugPrint('Error al escuchar notificaciones: $error');
+          },
+        );
   }
 
   @override
   void dispose() {
     _viewModel.removeListener(_actualizarPantalla);
+    _notificacionesSubscription?.cancel();
     _viewModel.dispose();
     super.dispose();
   }
@@ -44,9 +101,7 @@ class _InicioPageState extends State<InicioPage> {
   void _abrirReloj() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const RelojPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const RelojPage()),
     );
   }
 
@@ -57,9 +112,7 @@ class _InicioPageState extends State<InicioPage> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const MapaPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const MapaPage()),
     ).then((_) {
       if (mounted) {
         setState(() {
@@ -76,9 +129,7 @@ class _InicioPageState extends State<InicioPage> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const PublicacionesPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const PublicacionesPage()),
     );
 
     if (!mounted) return;
@@ -97,9 +148,7 @@ class _InicioPageState extends State<InicioPage> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const PerfilPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const PerfilPage()),
     );
 
     if (!mounted) return;
@@ -125,9 +174,7 @@ class _InicioPageState extends State<InicioPage> {
     final resultado = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => PublicarMascotaPage(
-          tipoInicial: tipoInicial,
-        ),
+        builder: (context) => PublicarMascotaPage(tipoInicial: tipoInicial),
       ),
     );
 
@@ -147,28 +194,16 @@ class _InicioPageState extends State<InicioPage> {
           children: [
             // encabezado
             Container(
-              height: 64,
+              height: 76,
               width: double.infinity,
-              color: const Color(0xFF20A39E),
-              child: Row(
-                children: [
-                  const Spacer(),
-                  const Icon(
-                    Icons.pets,
-                    color: Colors.white,
-                    size: 32,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'BuscaPet',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                ],
+              color: Colors.white,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Image.asset(
+                'assets/images/logo.png',
+                fit: BoxFit.contain,
+                height: 68,
+                width: 220,
               ),
             ),
 
@@ -196,9 +231,7 @@ class _InicioPageState extends State<InicioPage> {
 
                     // botones principales
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
                           Expanded(
@@ -230,9 +263,7 @@ class _InicioPageState extends State<InicioPage> {
 
                     // título publicaciones
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
                           const Icon(
@@ -259,8 +290,7 @@ class _InicioPageState extends State<InicioPage> {
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
-                              tapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             child: const Text(
                               'Ver todas',
@@ -278,10 +308,7 @@ class _InicioPageState extends State<InicioPage> {
                     const SizedBox(height: 12),
 
                     // publicaciones
-                    SizedBox(
-                      height: 285,
-                      child: _construirPublicaciones(),
-                    ),
+                    SizedBox(height: 285, child: _construirPublicaciones()),
 
                     const SizedBox(height: 16),
                   ],
@@ -315,29 +342,54 @@ class _InicioPageState extends State<InicioPage> {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFB8E2C5)),
       ),
-      child: Row(children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: const BoxDecoration(color: Color(0xFF25834A), shape: BoxShape.circle),
-          child: const Icon(Icons.favorite, color: Colors.white, size: 28),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('¡Buenas noticias!', style: TextStyle(color: Color(0xFF25834A), fontWeight: FontWeight.bold, fontSize: 15)),
-          Text('Ya reencontramos $cantidad ${cantidad == 1 ? 'mascota' : 'mascotas'}', style: const TextStyle(color: Color(0xFF206D3E), fontSize: 18, fontWeight: FontWeight.bold)),
-          const Text('con sus familias gracias a BUSCAPET', style: TextStyle(color: Color(0xFF39734D), fontSize: 12)),
-        ])),
-      ]),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: const BoxDecoration(
+              color: Color(0xFF25834A),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.favorite, color: Colors.white, size: 28),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '¡Buenas noticias!',
+                  style: TextStyle(
+                    color: Color(0xFF25834A),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                Text(
+                  'Ya reencontramos $cantidad ${cantidad == 1 ? 'mascota' : 'mascotas'}',
+                  style: const TextStyle(
+                    color: Color(0xFF206D3E),
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Text(
+                  'con sus familias gracias a BUSCAPET',
+                  style: TextStyle(color: Color(0xFF39734D), fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _construirPublicaciones() {
     if (_viewModel.cargando) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: Color(0xFF20A39E),
-        ),
+        child: CircularProgressIndicator(color: Color(0xFF20A39E)),
       );
     }
 
@@ -348,16 +400,9 @@ class _InicioPageState extends State<InicioPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.cloud_off,
-                color: Color(0xFFFF7A59),
-                size: 35,
-              ),
+              const Icon(Icons.cloud_off, color: Color(0xFFFF7A59), size: 35),
               const SizedBox(height: 8),
-              Text(
-                _viewModel.mensajeError!,
-                textAlign: TextAlign.center,
-              ),
+              Text(_viewModel.mensajeError!, textAlign: TextAlign.center),
               const SizedBox(height: 8),
               ElevatedButton(
                 onPressed: _viewModel.cargarPublicaciones,
@@ -369,21 +414,20 @@ class _InicioPageState extends State<InicioPage> {
       );
     }
 
-    final activas = _viewModel.publicaciones
-        .where((p) => !p.reencuentroConfirmado)
-        .toList()
-      ..sort((a, b) {
-        // Primero las destacadas; dentro de cada grupo, las más recientes.
-        if (a.destacada != b.destacada) {
-          return a.destacada ? -1 : 1;
-        }
-        final fechaA = a.fechaCreacion;
-        final fechaB = b.fechaCreacion;
-        if (fechaA == null && fechaB == null) return 0;
-        if (fechaA == null) return 1;
-        if (fechaB == null) return -1;
-        return fechaB.compareTo(fechaA);
-      });
+    final activas =
+        _viewModel.publicaciones.where((p) => !p.reencuentroConfirmado).toList()
+          ..sort((a, b) {
+            // Primero las destacadas; dentro de cada grupo, las más recientes.
+            if (a.destacada != b.destacada) {
+              return a.destacada ? -1 : 1;
+            }
+            final fechaA = a.fechaCreacion;
+            final fechaB = b.fechaCreacion;
+            if (fechaA == null && fechaB == null) return 0;
+            if (fechaA == null) return 1;
+            if (fechaB == null) return -1;
+            return fechaB.compareTo(fechaA);
+          });
 
     if (activas.isEmpty) {
       return const Center(
@@ -441,11 +485,7 @@ class _InicioPageState extends State<InicioPage> {
                 color: Colors.white.withValues(alpha: 0.92),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icono,
-                color: color,
-                size: 23,
-              ),
+              child: Icon(icono, color: color, size: 23),
             ),
             const SizedBox(width: 7),
             Expanded(
@@ -460,30 +500,54 @@ class _InicioPageState extends State<InicioPage> {
               ),
             ),
             const SizedBox(width: 2),
-            const Icon(
-              Icons.arrow_forward_ios,
-              color: Colors.white,
-              size: 14,
-            ),
+            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 14),
           ],
         ),
       ),
     );
   }
 
+  Future<void> _abrirPaywall(Publicacion publicacion) async {
+    final resultado = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PaywallPage(
+          idPublicacion: publicacion.id,
+          nombreMascota: publicacion.nombreMascota,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (resultado == true) {
+      await _viewModel.cargarPublicaciones();
+    }
+  }
+
+  bool _mostrarOfertaPremium(Publicacion publicacion) {
+    final usuario = FirebaseAuth.instance.currentUser;
+    final esPublicacionPropia =
+        usuario != null && publicacion.usuarioId == usuario.uid;
+    final esMascotaPerdida = publicacion.tipo.toLowerCase().contains('perd');
+    final premiumVigente =
+        publicacion.esPremium &&
+        (publicacion.fechaFinPremium?.isAfter(DateTime.now()) ?? false);
+
+    return esPublicacionPropia && esMascotaPerdida && !premiumVigente;
+  }
+
   // tarjeta de publicación
   Widget _tarjetaMascota(Publicacion publicacion) {
-    final bool encontrada =
-        publicacion.tipo.toLowerCase().contains('encontr');
+    final bool encontrada = publicacion.tipo.toLowerCase().contains('encontr');
 
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => DetallePublicacionPage(
-              publicacion: publicacion,
-            ),
+            builder: (context) =>
+                DetallePublicacionPage(publicacion: publicacion),
           ),
         );
       },
@@ -491,9 +555,7 @@ class _InicioPageState extends State<InicioPage> {
         width: 165,
         margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          color: publicacion.destacada
-              ? const Color(0xFFFFF7F3)
-              : Colors.white,
+          color: publicacion.destacada ? const Color(0xFFFFF7F3) : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: publicacion.destacada
               ? Border.all(color: const Color(0xFFFF7A59), width: 2.2)
@@ -521,6 +583,45 @@ class _InicioPageState extends State<InicioPage> {
                   fit: StackFit.expand,
                   children: [
                     _construirImagenMascota(publicacion),
+                    if (_mostrarOfertaPremium(publicacion))
+                      Positioned(
+                        right: 6,
+                        bottom: 6,
+                        child: Material(
+                          color: const Color(0xFFFF7A59),
+                          borderRadius: BorderRadius.circular(20),
+                          elevation: 2,
+                          child: InkWell(
+                            onTap: () => _abrirPaywall(publicacion),
+                            borderRadius: BorderRadius.circular(20),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 6,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.star,
+                                    color: Colors.white,
+                                    size: 13,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Destacá · \$99',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (publicacion.destacada)
                       Positioned(
                         top: 7,
@@ -683,9 +784,7 @@ class _InicioPageState extends State<InicioPage> {
           }
 
           return const Center(
-            child: CircularProgressIndicator(
-              color: Color(0xFF20A39E),
-            ),
+            child: CircularProgressIndicator(color: Color(0xFF20A39E)),
           );
         },
         errorBuilder: (context, error, stackTrace) {
@@ -708,11 +807,7 @@ class _InicioPageState extends State<InicioPage> {
     return Container(
       color: const Color(0xFFF7F9F6),
       child: const Center(
-        child: Icon(
-          Icons.pets,
-          color: Color(0xFF20A39E),
-          size: 50,
-        ),
+        child: Icon(Icons.pets, color: Color(0xFF20A39E), size: 50),
       ),
     );
   }
@@ -737,9 +832,7 @@ class _InicioPageState extends State<InicioPage> {
   Widget _barraNavegacion() {
     return Container(
       height: 68,
-      decoration: const BoxDecoration(
-        color: Color(0xFF20A39E),
-      ),
+      decoration: const BoxDecoration(color: Color(0xFF20A39E)),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
@@ -765,10 +858,7 @@ class _InicioPageState extends State<InicioPage> {
               decoration: BoxDecoration(
                 color: const Color(0xFFFF7A59),
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white,
-                  width: 3,
-                ),
+                border: Border.all(color: Colors.white, width: 3),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.18),
@@ -776,11 +866,7 @@ class _InicioPageState extends State<InicioPage> {
                   ),
                 ],
               ),
-              child: const Icon(
-                Icons.watch,
-                color: Colors.white,
-                size: 30,
-              ),
+              child: const Icon(Icons.watch, color: Colors.white, size: 30),
             ),
           ),
 
@@ -823,10 +909,40 @@ class _InicioPageState extends State<InicioPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            icono,
-            color: Colors.white,
-            size: seleccionado ? 25 : 23,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(icono, color: Colors.white, size: seleccionado ? 25 : 23),
+              if (indice == 3 && _cantidadNovedades > 0)
+                Positioned(
+                  right: -10,
+                  top: -7,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 17,
+                      minHeight: 17,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF7A59),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white, width: 1),
+                    ),
+                    child: Text(
+                      _cantidadNovedades > 99 ? '99+' : '$_cantidadNovedades',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 2),
           Text(
@@ -834,9 +950,7 @@ class _InicioPageState extends State<InicioPage> {
             style: TextStyle(
               color: Colors.white,
               fontSize: 10,
-              fontWeight: seleccionado
-                  ? FontWeight.bold
-                  : FontWeight.normal,
+              fontWeight: seleccionado ? FontWeight.bold : FontWeight.normal,
             ),
           ),
         ],

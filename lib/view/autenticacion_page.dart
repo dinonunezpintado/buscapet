@@ -1,80 +1,125 @@
 import 'package:flutter/material.dart';
 
+import '../services/notificaciones_service.dart';
 import '../viewmodel/autenticacion_view_model.dart';
 import 'inicio_page.dart';
 import 'registro_page.dart';
+import 'terminos_condiciones_page.dart';
+import 'politica_privacidad_page.dart';
 
 class AutenticacionPage extends StatefulWidget {
   const AutenticacionPage({super.key});
 
   @override
-  State<AutenticacionPage> createState() =>
-      _AutenticacionPageState();
+  State<AutenticacionPage> createState() => _AutenticacionPageState();
 }
 
-class _AutenticacionPageState
-    extends State<AutenticacionPage> {
-  final AutenticacionViewModel _viewModel =
-      AutenticacionViewModel();
+class _AutenticacionPageState extends State<AutenticacionPage> {
+  final AutenticacionViewModel _viewModel = AutenticacionViewModel();
+  final NotificacionesService _notificacionesService = NotificacionesService();
 
-  final TextEditingController _emailController =
-      TextEditingController();
-
-  final TextEditingController _contrasenaController =
-      TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _contrasenaController = TextEditingController();
+  bool _aceptoDocumentosGoogle = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _contrasenaController.dispose();
     _viewModel.dispose();
-
     super.dispose();
   }
 
-  Future<void> _iniciarSesion() async {
-    final email =
-        _emailController.text.trim();
+  Future<void> _continuarAlInicio() async {
+    // El resumen es informativo: si Firestore no responde, el usuario
+    // igualmente puede entrar a BUSCAPET.
+    try {
+      final resumen = await _notificacionesService.obtenerResumen();
 
-    final contrasena =
-        _contrasenaController.text.trim();
+      if (!mounted) return;
+
+      if (resumen.tieneNovedades) {
+        final partes = <String>[];
+
+        if (resumen.avisosNuevos > 0) {
+          partes.add(
+            '${resumen.avisosNuevos} '
+            '${resumen.avisosNuevos == 1 ? 'aviso nuevo' : 'avisos nuevos'}',
+          );
+        }
+
+        if (resumen.mensajesNoLeidos > 0) {
+          partes.add(
+            '${resumen.mensajesNoLeidos} '
+            '${resumen.mensajesNoLeidos == 1 ? 'mensaje sin leer' : 'mensajes sin leer'}',
+          );
+        }
+
+        final detalle = partes.join(' y ');
+
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.notifications_active, color: Color(0xFF20A39E)),
+                SizedBox(width: 9),
+                Expanded(child: Text('Tenés novedades')),
+              ],
+            ),
+            content: Text(
+              'Al ingresar a BUSCAPET encontramos $detalle.\n\n'
+              'Podés revisarlos desde tu Perfil, en Mis avisos y Mis conversaciones.',
+            ),
+            actions: [
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF20A39E),
+                ),
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Continuar'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (error) {
+      debugPrint('No se pudo consultar el resumen de notificaciones: $error');
+    }
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const InicioPage()),
+    );
+  }
+
+  Future<void> _iniciarSesion() async {
+    final email = _emailController.text.trim();
+    final contrasena = _contrasenaController.text.trim();
 
     if (email.isEmpty || contrasena.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Completa el correo y la contraseña.',
-          ),
-        ),
+        const SnackBar(content: Text('Completa el correo y la contraseña.')),
       );
-
       return;
     }
 
-    final inicioCorrecto =
-        await _viewModel.iniciarSesion(
-      email,
-      contrasena,
-    );
+    final inicioCorrecto = await _viewModel.iniciarSesion(email, contrasena);
 
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
 
     if (inicioCorrecto) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              const InicioPage(),
-        ),
-      );
+      await _continuarAlInicio();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _viewModel.mensajeError ??
-                'No se pudo iniciar sesión.',
+            _viewModel.mensajeError ?? 'No se pudo iniciar sesión.',
           ),
         ),
       );
@@ -82,27 +127,19 @@ class _AutenticacionPageState
   }
 
   Future<void> _iniciarSesionConGoogle() async {
-    final inicioCorrecto =
-        await _viewModel.iniciarSesionConGoogle();
+    final inicioCorrecto = await _viewModel.iniciarSesionConGoogle(
+      aceptarTerminos: _aceptoDocumentosGoogle,
+    );
 
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
 
     if (inicioCorrecto) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              const InicioPage(),
-        ),
-      );
+      await _continuarAlInicio();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _viewModel.mensajeError ??
-                'No se pudo iniciar sesión con Google.',
+            _viewModel.mensajeError ?? 'No se pudo iniciar sesión con Google.',
           ),
         ),
       );
@@ -112,10 +149,7 @@ class _AutenticacionPageState
   void _abrirRegistro() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-            const RegistroPage(),
-      ),
+      MaterialPageRoute(builder: (_) => const RegistroPage()),
     );
   }
 
@@ -125,8 +159,7 @@ class _AutenticacionPageState
       animation: _viewModel,
       builder: (context, child) {
         return Scaffold(
-          backgroundColor:
-              const Color(0xFFF7F9F6),
+          backgroundColor: const Color(0xFFF7F9F6),
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -136,27 +169,13 @@ class _AutenticacionPageState
                 ),
                 child: Column(
                   children: [
-                    // logo
-                    const Icon(
-                      Icons.pets,
-                      size: 52,
-                      color: Color(0xFF20A39E),
+                    Image.asset(
+                      'assets/images/logo.png',
+                      width: 250,
+                      height: 155,
+                      fit: BoxFit.contain,
                     ),
-
-                    const SizedBox(height: 6),
-
-                    const Text(
-                      'BuscaPet',
-                      style: TextStyle(
-                        fontSize: 27,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF20A39E),
-                      ),
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    // título
+                    const SizedBox(height: 18),
                     const Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
@@ -168,44 +187,48 @@ class _AutenticacionPageState
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 16),
-
-                    // correo
                     _campoTexto(
                       controller: _emailController,
                       etiqueta: 'Correo electrónico',
                       icono: Icons.email_outlined,
-                      tipoTeclado:
-                          TextInputType.emailAddress,
+                      tipoTeclado: TextInputType.emailAddress,
                     ),
-
                     const SizedBox(height: 12),
-
-                    // contraseña
                     _campoTexto(
                       controller: _contrasenaController,
                       etiqueta: 'Contraseña',
                       icono: Icons.lock_outline,
                       ocultarTexto: true,
                     ),
-
                     const SizedBox(height: 18),
-
-                    // botón iniciar sesión
                     _botonPrincipal(),
-
                     const SizedBox(height: 12),
-
-                    // botón de google
+                    CheckboxListTile(
+                      value: _aceptoDocumentosGoogle,
+                      onChanged: (valor) => setState(() => _aceptoDocumentosGoogle = valor ?? false),
+                      activeColor: const Color(0xFF20A39E),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      title: Wrap(
+                        children: [
+                          const Text('Acepto los ', style: TextStyle(fontSize: 12)),
+                          GestureDetector(
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TerminosCondicionesPage())),
+                            child: const Text('Términos y Condiciones', style: TextStyle(fontSize: 12, color: Color(0xFF20A39E), decoration: TextDecoration.underline)),
+                          ),
+                          const Text(' y la ', style: TextStyle(fontSize: 12)),
+                          GestureDetector(
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PoliticaPrivacidadPage())),
+                            child: const Text('Política de Privacidad', style: TextStyle(fontSize: 12, color: Color(0xFF20A39E), decoration: TextDecoration.underline)),
+                          ),
+                        ],
+                      ),
+                    ),
                     _botonGoogle(),
-
                     const SizedBox(height: 18),
-
-                    // registro
                     Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text(
                           '¿No tienes una cuenta?',
@@ -214,18 +237,12 @@ class _AutenticacionPageState
                             color: Color(0xFF555555),
                           ),
                         ),
-
                         TextButton(
                           onPressed: _abrirRegistro,
                           style: TextButton.styleFrom(
-                            padding:
-                                const EdgeInsets.only(
-                              left: 6,
-                            ),
+                            padding: const EdgeInsets.only(left: 6),
                             minimumSize: Size.zero,
-                            tapTargetSize:
-                                MaterialTapTargetSize
-                                    .shrinkWrap,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: const Text(
                             'REGÍSTRATE',
@@ -248,7 +265,6 @@ class _AutenticacionPageState
     );
   }
 
-  // campo de texto
   Widget _campoTexto({
     required TextEditingController controller,
     required String etiqueta,
@@ -262,50 +278,30 @@ class _AutenticacionPageState
         controller: controller,
         keyboardType: tipoTeclado,
         obscureText: ocultarTexto,
-        style: const TextStyle(
-          fontSize: 15,
-          color: Color(0xFF444444),
-        ),
+        style: const TextStyle(fontSize: 15, color: Color(0xFF444444)),
         decoration: InputDecoration(
           filled: true,
           fillColor: Colors.white,
           labelText: etiqueta,
-          labelStyle: const TextStyle(
-            fontSize: 15,
-            color: Color(0xFF666666),
-          ),
-          prefixIcon: Icon(
-            icono,
-            color: const Color(0xFF20A39E),
-            size: 22,
-          ),
-          contentPadding:
-              const EdgeInsets.symmetric(
+          labelStyle: const TextStyle(fontSize: 15, color: Color(0xFF666666)),
+          prefixIcon: Icon(icono, color: const Color(0xFF20A39E), size: 22),
+          contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 16,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius:
-                BorderRadius.circular(14),
-            borderSide: const BorderSide(
-              color: Color(0xFFD9DEDC),
-              width: 1,
-            ),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFD9DEDC), width: 1),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius:
-                BorderRadius.circular(14),
-            borderSide: const BorderSide(
-              color: Color(0xFF20A39E),
-              width: 1.5,
-            ),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF20A39E), width: 1.5),
           ),
         ),
       ),
     );
   }
 
-  // botón principal
   Widget _botonPrincipal() {
     return Container(
       width: double.infinity,
@@ -314,91 +310,64 @@ class _AutenticacionPageState
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF20A39E)
-                .withValues(alpha: 0.20),
+            color: const Color(0xFF20A39E).withValues(alpha: 0.20),
             blurRadius: 9,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: ElevatedButton(
-        onPressed: _viewModel.cargando
-            ? null
-            : _iniciarSesion,
+        onPressed: _viewModel.cargando ? null : _iniciarSesion,
         style: ElevatedButton.styleFrom(
-          backgroundColor:
-              const Color(0xFF20A39E),
+          backgroundColor: const Color(0xFF20A39E),
           foregroundColor: Colors.white,
-          disabledBackgroundColor:
-              const Color(0xFF20A39E)
-                  .withValues(alpha: 0.55),
+          disabledBackgroundColor: const Color(
+            0xFF20A39E,
+          ).withValues(alpha: 0.55),
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         child: _viewModel.cargando
             ? const SizedBox(
                 width: 22,
                 height: 22,
-                child:
-                    CircularProgressIndicator(
+                child: CircularProgressIndicator(
                   strokeWidth: 2.5,
                   color: Colors.white,
                 ),
               )
             : const Text(
                 'INICIAR SESIÓN',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
       ),
     );
   }
 
-  // botón de google
   Widget _botonGoogle() {
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: OutlinedButton(
-        onPressed: _viewModel.cargando
-            ? null
-            : _iniciarSesionConGoogle,
+        onPressed: _viewModel.cargando ? null : _iniciarSesionConGoogle,
         style: OutlinedButton.styleFrom(
-          foregroundColor:
-              const Color(0xFF333333),
+          foregroundColor: const Color(0xFF333333),
           backgroundColor: Colors.white,
-          side: const BorderSide(
-            color: Color(0xFFD9DEDC),
-            width: 1,
-          ),
+          side: const BorderSide(color: Color(0xFFD9DEDC), width: 1),
           shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         child: Row(
-          mainAxisAlignment:
-              MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              'assets/images/google_logo.png',
-              width: 22,
-              height: 22,
-            ),
-
+            Image.asset('assets/images/google_logo.png', width: 22, height: 22),
             const SizedBox(width: 10),
-
             const Text(
               'Continuar con Google',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ],
         ),

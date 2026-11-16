@@ -526,37 +526,27 @@ class _MapaPageState extends State<MapaPage> {
         child: Column(
           children: [
             Container(
-              height: 64,
+              height: 72,
               width: double.infinity,
-              color: const Color(0xFF20A39E),
+              color: Colors.white,
               child: Row(
                 children: [
                   const SizedBox(width: 8),
                   IconButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
+                    onPressed: () => Navigator.pop(context),
                     padding: EdgeInsets.zero,
                     icon: const Icon(
                       Icons.arrow_back,
-                      color: Colors.white,
+                      color: Color(0xFF20A39E),
                       size: 27,
                     ),
                   ),
                   const Spacer(),
-                  const Icon(
-                    Icons.pets,
-                    color: Colors.white,
-                    size: 32,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'BuscaPet',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Image.asset(
+                    'assets/images/logo.png',
+                    width: 190,
+                    height: 66,
+                    fit: BoxFit.contain,
                   ),
                   const Spacer(),
                   IconButton(
@@ -567,11 +557,12 @@ class _MapaPageState extends State<MapaPage> {
                     icon: Icon(
                       Icons.watch,
                       color: _viewModel.rutaCalculada
-                          ? Colors.white
-                          : Colors.white54,
+                          ? const Color(0xFF20A39E)
+                          : const Color(0xFF20A39E).withValues(alpha: 0.4),
                       size: 27,
                     ),
                   ),
+                  const SizedBox(width: 4),
                 ],
               ),
             ),

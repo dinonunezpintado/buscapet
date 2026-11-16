@@ -7,23 +7,17 @@ import 'package:latlong2/latlong.dart';
 import '../services/imagen_service.dart';
 import '../services/publicacion_service.dart';
 import 'mapa_page.dart';
-import 'paywall_page.dart';
 
 class PublicarMascotaPage extends StatefulWidget {
   final String tipoInicial;
 
-  const PublicarMascotaPage({
-    super.key,
-    this.tipoInicial = 'Perdí mi mascota',
-  });
+  const PublicarMascotaPage({super.key, this.tipoInicial = 'Perdí mi mascota'});
 
   @override
-  State<PublicarMascotaPage> createState() =>
-      _PublicarMascotaPageState();
+  State<PublicarMascotaPage> createState() => _PublicarMascotaPageState();
 }
 
-class _PublicarMascotaPageState
-    extends State<PublicarMascotaPage> {
+class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
   final _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
   final _razaController = TextEditingController();
@@ -69,13 +63,13 @@ class _PublicarMascotaPageState
 
     final LatLng? ubicacion = await Navigator.of(context).push<LatLng>(
       MaterialPageRoute(
-        builder: (context) => const MapaPage(
-          modoSeleccion: true,
-        ),
+        builder: (context) => const MapaPage(modoSeleccion: true),
       ),
     );
 
-    if (!mounted || ubicacion == null) return;
+    if (!mounted || ubicacion == null) {
+      return;
+    }
 
     setState(() {
       _ubicacionSeleccionada = ubicacion;
@@ -89,7 +83,9 @@ class _PublicarMascotaPageState
   }
 
   Future<void> _seleccionarImagen() async {
-    if (_seleccionandoImagen || _publicando) return;
+    if (_seleccionandoImagen || _publicando) {
+      return;
+    }
 
     setState(() {
       _seleccionandoImagen = true;
@@ -102,7 +98,9 @@ class _PublicarMascotaPageState
         maxWidth: 1600,
       );
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       if (archivo != null) {
         setState(() {
@@ -112,13 +110,13 @@ class _PublicarMascotaPageState
     } catch (error) {
       debugPrint('Error al seleccionar imagen: $error');
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'No se pudo seleccionar la foto. Intentá nuevamente.',
-          ),
+          content: Text('No se pudo seleccionar la foto. Intentá nuevamente.'),
         ),
       );
     } finally {
@@ -131,7 +129,9 @@ class _PublicarMascotaPageState
   }
 
   void _quitarImagen() {
-    if (_publicando) return;
+    if (_publicando) {
+      return;
+    }
 
     setState(() {
       _imagenSeleccionada = null;
@@ -141,7 +141,9 @@ class _PublicarMascotaPageState
   Future<void> _continuar() async {
     FocusScope.of(context).unfocus();
 
-    if (_publicando) return;
+    if (_publicando) {
+      return;
+    }
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -152,9 +154,7 @@ class _PublicarMascotaPageState
     if (imagen == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Seleccioná una foto de la mascota para continuar.',
-          ),
+          content: Text('Seleccioná una foto de la mascota para continuar.'),
         ),
       );
       return;
@@ -177,37 +177,24 @@ class _PublicarMascotaPageState
     try {
       final urlImagen = await ImagenService().subirImagen(imagen);
 
-      
-final idPublicacion = await PublicacionService().guardarPublicacion(
-  tipo: tipo,
-  nombreMascota: nombreMascota,
-  especie: especie,
-  raza: raza,
-  color: color,
-  tamano: tamano,
-  sexo: sexo,
-  ubicacion: ubicacion,
-  descripcion: descripcion,
-  urlImagen: urlImagen,
-  latitud: _ubicacionSeleccionada?.latitude,
-  longitud: _ubicacionSeleccionada?.longitude,
-);
+      await PublicacionService().guardarPublicacion(
+        tipo: tipo,
+        nombreMascota: nombreMascota,
+        especie: especie,
+        raza: raza,
+        color: color,
+        tamano: tamano,
+        sexo: sexo,
+        ubicacion: ubicacion,
+        descripcion: descripcion,
+        urlImagen: urlImagen,
+        latitud: _ubicacionSeleccionada?.latitude,
+        longitud: _ubicacionSeleccionada?.longitude,
+      );
 
-
-      if (!mounted) return;
-
-      if (tipo.toLowerCase().contains('perd')) {
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => PaywallPage(
-              idPublicacion: idPublicacion,
-              nombreMascota: nombreMascota.trim(),
-            ),
-          ),
-        );
+      if (!mounted) {
+        return;
       }
-
-      if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
       messenger.showSnackBar(
@@ -216,7 +203,9 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
     } catch (error) {
       debugPrint('Error al publicar mascota: $error');
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -243,10 +232,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
     return InputDecoration(
       labelText: etiqueta,
       hintText: ayuda,
-      prefixIcon: Icon(
-        icono,
-        color: _colorPrincipal,
-      ),
+      prefixIcon: Icon(icono, color: _colorPrincipal),
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
@@ -255,54 +241,34 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: Colors.grey.shade300,
-        ),
+        borderSide: BorderSide(color: Colors.grey.shade300),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: _colorPrincipal,
-          width: 2,
-        ),
+        borderSide: BorderSide(color: _colorPrincipal, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Colors.red,
-        ),
+        borderSide: const BorderSide(color: Colors.red),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Colors.red,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: Colors.red, width: 2),
       ),
     );
   }
 
   Widget _tituloSeccion(String titulo, IconData icono) {
     return Padding(
-      padding: const EdgeInsets.only(
-        top: 22,
-        bottom: 12,
-      ),
+      padding: const EdgeInsets.only(top: 22, bottom: 12),
       child: Row(
         children: [
-          Icon(
-            icono,
-            color: _colorPrincipal,
-            size: 24,
-          ),
+          Icon(icono, color: _colorPrincipal, size: 24),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               titulo,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -328,8 +294,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
         ayuda: ayuda,
       ),
       validator: (valor) {
-        if (obligatorio &&
-            (valor == null || valor.trim().isEmpty)) {
+        if (obligatorio && (valor == null || valor.trim().isEmpty)) {
           return 'Este campo es obligatorio';
         }
 
@@ -348,15 +313,9 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
     return DropdownButtonFormField<String>(
       initialValue: valor,
       isExpanded: true,
-      decoration: _decoracionCampo(
-        etiqueta: etiqueta,
-        icono: icono,
-      ),
+      decoration: _decoracionCampo(etiqueta: etiqueta, icono: icono),
       items: opciones.map((opcion) {
-        return DropdownMenuItem<String>(
-          value: opcion,
-          child: Text(opcion),
-        );
+        return DropdownMenuItem<String>(value: opcion, child: Text(opcion));
       }).toList(),
       onChanged: alCambiar,
     );
@@ -366,16 +325,10 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _tituloSeccion(
-          'Foto de la mascota',
-          Icons.camera_alt_outlined,
-        ),
+        _tituloSeccion('Foto de la mascota', Icons.camera_alt_outlined),
         Text(
           'Agregá una foto para ayudar a reconocer a la mascota.',
-          style: TextStyle(
-            color: Colors.grey.shade700,
-            fontSize: 14,
-          ),
+          style: TextStyle(color: Colors.grey.shade700, fontSize: 14),
         ),
         const SizedBox(height: 12),
         if (_imagenSeleccionada == null)
@@ -390,16 +343,11 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _colorPrincipal,
-                  width: 1.5,
-                ),
+                border: Border.all(color: _colorPrincipal, width: 1.5),
               ),
               child: _seleccionandoImagen
                   ? Center(
-                      child: CircularProgressIndicator(
-                        color: _colorPrincipal,
-                      ),
+                      child: CircularProgressIndicator(color: _colorPrincipal),
                     )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -493,9 +441,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
           width: double.infinity,
           height: 52,
           child: OutlinedButton.icon(
-            onPressed: _publicando
-                ? null
-                : _seleccionarUbicacionEnMapa,
+            onPressed: _publicando ? null : _seleccionarUbicacionEnMapa,
             icon: const Icon(Icons.map_outlined),
             label: Text(
               _ubicacionSeleccionada == null
@@ -504,10 +450,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
             ),
             style: OutlinedButton.styleFrom(
               foregroundColor: _colorPrincipal,
-              side: BorderSide(
-                color: _colorPrincipal,
-                width: 1.5,
-              ),
+              side: BorderSide(color: _colorPrincipal, width: 1.5),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -521,17 +464,11 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: _colorPrincipal.withValues(alpha: 0.5),
-              ),
+              border: Border.all(color: _colorPrincipal.withValues(alpha: 0.5)),
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.location_on,
-                  color: _colorPrincipal,
-                  size: 28,
-                ),
+                Icon(Icons.location_on, color: _colorPrincipal, size: 28),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -539,9 +476,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                     children: [
                       const Text(
                         'Punto seleccionado',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -556,14 +491,9 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                   ),
                 ),
                 IconButton(
-                  onPressed: _publicando
-                      ? null
-                      : _quitarUbicacionSeleccionada,
+                  onPressed: _publicando ? null : _quitarUbicacionSeleccionada,
                   tooltip: 'Quitar ubicación',
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: Colors.red,
-                  ),
+                  icon: const Icon(Icons.delete_outline, color: Colors.red),
                 ),
               ],
             ),
@@ -572,10 +502,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
         const SizedBox(height: 8),
         Text(
           'Podés escribir la ubicación, marcarla en el mapa o dejar ambas opciones vacías.',
-          style: TextStyle(
-            color: Colors.grey.shade700,
-            fontSize: 13,
-          ),
+          style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
         ),
       ],
     );
@@ -588,9 +515,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
       appBar: AppBar(
         title: const Text(
           'Publicar mascota',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: _colorPrincipal,
         foregroundColor: Colors.white,
@@ -602,32 +527,18 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
           child: AbsorbPointer(
             absorbing: _publicando,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                20,
-                8,
-                20,
-                28,
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
               children: [
                 Text(
                   'Ayudanos a reunir mascotas con sus familias.',
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontSize: 15,
-                  ),
+                  style: TextStyle(color: Colors.grey.shade700, fontSize: 15),
                 ),
-                _tituloSeccion(
-                  'Tipo de publicación',
-                  Icons.pets,
-                ),
+                _tituloSeccion('Tipo de publicación', Icons.pets),
                 _campoSeleccion(
                   etiqueta: '¿Qué sucedió?',
                   icono: Icons.campaign_outlined,
                   valor: _tipo,
-                  opciones: [
-                    'Perdí mi mascota',
-                    'Encontré una mascota',
-                  ],
+                  opciones: ['Perdí mi mascota', 'Encontré una mascota'],
                   alCambiar: (valor) {
                     if (valor != null) {
                       setState(() {
@@ -637,10 +548,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                   },
                 ),
                 _seccionFoto(),
-                _tituloSeccion(
-                  'Datos de la mascota',
-                  Icons.pets_outlined,
-                ),
+                _tituloSeccion('Datos de la mascota', Icons.pets_outlined),
                 _campoTexto(
                   controller: _nombreController,
                   etiqueta: 'Nombre de la mascota',
@@ -653,11 +561,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                   etiqueta: 'Especie',
                   icono: Icons.category_outlined,
                   valor: _especie,
-                  opciones: [
-                    'Perro',
-                    'Gato',
-                    'Otra',
-                  ],
+                  opciones: ['Perro', 'Gato', 'Otra'],
                   alCambiar: (valor) {
                     if (valor != null) {
                       setState(() {
@@ -685,11 +589,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                   etiqueta: 'Tamaño',
                   icono: Icons.straighten,
                   valor: _tamano,
-                  opciones: [
-                    'Pequeño',
-                    'Mediano',
-                    'Grande',
-                  ],
+                  opciones: ['Pequeño', 'Mediano', 'Grande'],
                   alCambiar: (valor) {
                     if (valor != null) {
                       setState(() {
@@ -703,11 +603,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                   etiqueta: 'Sexo',
                   icono: Icons.wc_outlined,
                   valor: _sexo,
-                  opciones: [
-                    'Macho',
-                    'Hembra',
-                    'No especificado',
-                  ],
+                  opciones: ['Macho', 'Hembra', 'No especificado'],
                   alCambiar: (valor) {
                     if (valor != null) {
                       setState(() {
@@ -721,10 +617,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                   Icons.location_on_outlined,
                 ),
                 _seccionUbicacion(),
-                _tituloSeccion(
-                  'Descripción',
-                  Icons.description_outlined,
-                ),
+                _tituloSeccion('Descripción', Icons.description_outlined),
                 _campoTexto(
                   controller: _descripcionController,
                   etiqueta: 'Contanos qué pasó',
@@ -748,9 +641,7 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                           )
                         : const Icon(Icons.check_circle_outline),
                     label: Text(
-                      _publicando
-                          ? 'Publicando...'
-                          : 'Publicar mascota',
+                      _publicando ? 'Publicando...' : 'Publicar mascota',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -759,8 +650,9 @@ final idPublicacion = await PublicacionService().guardarPublicacion(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _colorAcento,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor:
-                          _colorAcento.withValues(alpha: 0.7),
+                      disabledBackgroundColor: _colorAcento.withValues(
+                        alpha: 0.7,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),

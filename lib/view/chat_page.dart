@@ -52,8 +52,10 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   bool _premiumActivo(Map<String, dynamic>? datos) {
-    if (datos == null || datos['esPremium'] != true ||
-        datos['estadoPlan'] != 'premium') return false;
+    if (datos == null ||
+        datos['esPremium'] != true ||
+        datos['estadoPlan'] != 'premium')
+      return false;
     final fin = datos['fechaFinPremium'];
     DateTime? fecha;
     if (fin is Timestamp) fecha = fin.toDate();
@@ -78,29 +80,41 @@ class _ChatPageState extends State<ChatPage> {
         stream: _service.conversacion(widget.conversacionId),
         builder: (context, conversacionSnapshot) {
           if (conversacionSnapshot.hasError) {
-            return const Center(child: Text('No se pudo abrir la conversación.'));
+            return const Center(
+              child: Text('No se pudo abrir la conversación.'),
+            );
           }
           if (!conversacionSnapshot.hasData) {
-            return const Center(child: CircularProgressIndicator(color: _verde));
+            return const Center(
+              child: CircularProgressIndicator(color: _verde),
+            );
           }
           final conversacion = conversacionSnapshot.data!.data();
           if (conversacion == null) {
             return const Center(child: Text('La conversación no existe.'));
           }
 
-          final participantes =
-              List<String>.from(conversacion['participantes'] ?? []);
+          final participantes = List<String>.from(
+            conversacion['participantes'] ?? [],
+          );
           if (uid == null || !participantes.contains(uid)) {
-            return const Center(child: Text('No tenés permiso para ver este chat.'));
+            return const Center(
+              child: Text('No tenés permiso para ver este chat.'),
+            );
           }
 
-          final publicacionId = (conversacion['publicacionId'] ?? '').toString();
+          final publicacionId = (conversacion['publicacionId'] ?? '')
+              .toString();
 
           return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
-                .collection('publicaciones').doc(publicacionId).snapshots(),
+                .collection('publicaciones')
+                .doc(publicacionId)
+                .snapshots(),
             builder: (context, publicacionSnapshot) {
-              final premiumActivo = _premiumActivo(publicacionSnapshot.data?.data());
+              final premiumActivo = _premiumActivo(
+                publicacionSnapshot.data?.data(),
+              );
 
               return Column(
                 children: [
@@ -123,7 +137,9 @@ class _ChatPageState extends State<ChatPage> {
                       stream: _service.mensajes(widget.conversacionId),
                       builder: (context, mensajesSnapshot) {
                         if (mensajesSnapshot.hasError) {
-                          return const Center(child: Text('No se pudieron cargar los mensajes.'));
+                          return const Center(
+                            child: Text('No se pudieron cargar los mensajes.'),
+                          );
                         }
                         if (!mensajesSnapshot.hasData) {
                           return const Center(
@@ -132,9 +148,22 @@ class _ChatPageState extends State<ChatPage> {
                         }
 
                         final mensajes = mensajesSnapshot.data!.docs;
+
+                        // Se actualizan solo los mensajes recibidos que todavía no fueron leídos.
+                        // Los mensajes propios y los ya leídos no se modifican.
+                        _service
+                            .marcarMensajesComoLeidos(mensajes: mensajes)
+                            .catchError((error) {
+                              debugPrint(
+                                'Error al marcar mensajes como leídos: $error',
+                              );
+                            });
+
                         if (mensajes.isEmpty) {
                           return const Center(
-                            child: Text('Iniciá la conversación con un mensaje.'),
+                            child: Text(
+                              'Iniciá la conversación con un mensaje.',
+                            ),
                           );
                         }
 
@@ -148,24 +177,35 @@ class _ChatPageState extends State<ChatPage> {
                             final texto = (datos['texto'] ?? '').toString();
                             final fecha = datos['fechaCreacion'];
                             final hora = fecha is Timestamp
-                                ? MaterialLocalizations.of(context).formatTimeOfDay(
-                                    TimeOfDay.fromDateTime(fecha.toDate()))
+                                ? MaterialLocalizations.of(
+                                    context,
+                                  ).formatTimeOfDay(
+                                    TimeOfDay.fromDateTime(fecha.toDate()),
+                                  )
                                 : '';
 
                             return Align(
-                              alignment: mio ? Alignment.centerRight : Alignment.centerLeft,
+                              alignment: mio
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
                               child: Container(
                                 constraints: BoxConstraints(
-                                  maxWidth: MediaQuery.of(context).size.width * 0.78,
+                                  maxWidth:
+                                      MediaQuery.of(context).size.width * 0.78,
                                 ),
                                 margin: const EdgeInsets.symmetric(vertical: 5),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: mio ? _verde : Colors.white,
                                   borderRadius: BorderRadius.circular(16),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.035),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.035,
+                                      ),
                                       blurRadius: 5,
                                     ),
                                   ],
@@ -176,7 +216,9 @@ class _ChatPageState extends State<ChatPage> {
                                     Text(
                                       texto,
                                       style: TextStyle(
-                                        color: mio ? Colors.white : const Color(0xFF333333),
+                                        color: mio
+                                            ? Colors.white
+                                            : const Color(0xFF333333),
                                         fontSize: 15,
                                       ),
                                     ),
@@ -185,7 +227,9 @@ class _ChatPageState extends State<ChatPage> {
                                       Text(
                                         hora,
                                         style: TextStyle(
-                                          color: mio ? Colors.white70 : Colors.black45,
+                                          color: mio
+                                              ? Colors.white70
+                                              : Colors.black45,
                                           fontSize: 10,
                                         ),
                                       ),
@@ -221,7 +265,9 @@ class _ChatPageState extends State<ChatPage> {
                                 filled: true,
                                 fillColor: _fondo,
                                 contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(24),
                                   borderSide: BorderSide.none,
@@ -232,12 +278,18 @@ class _ChatPageState extends State<ChatPage> {
                           ),
                           const SizedBox(width: 8),
                           IconButton.filled(
-                            onPressed: premiumActivo && !_enviando ? _enviar : null,
+                            onPressed: premiumActivo && !_enviando
+                                ? _enviar
+                                : null,
                             icon: _enviando
                                 ? const SizedBox(
-                                    width: 18, height: 18,
+                                    width: 18,
+                                    height: 18,
                                     child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white))
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
                                 : const Icon(Icons.send),
                             style: IconButton.styleFrom(
                               backgroundColor: _verde,
