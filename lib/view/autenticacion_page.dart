@@ -86,8 +86,8 @@ class _AutenticacionPageState extends State<AutenticacionPage> {
           ),
         );
       }
-    } catch (error) {
-      debugPrint('No se pudo consultar el resumen de notificaciones: $error');
+    } catch (_) {
+      // Si falla la consulta, el usuario igualmente puede entrar a BUSCAPET.
     }
 
     if (!mounted) return;

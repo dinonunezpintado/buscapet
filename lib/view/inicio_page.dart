@@ -78,9 +78,7 @@ class _InicioPageState extends State<InicioPage> {
                 );
             }
           },
-          onError: (error) {
-            debugPrint('Error al escuchar notificaciones: $error');
-          },
+          onError: (_) {},
         );
   }
 
@@ -583,82 +581,6 @@ class _InicioPageState extends State<InicioPage> {
                   fit: StackFit.expand,
                   children: [
                     _construirImagenMascota(publicacion),
-                    if (_mostrarOfertaPremium(publicacion))
-                      Positioned(
-                        right: 6,
-                        bottom: 6,
-                        child: Material(
-                          color: const Color(0xFFFF7A59),
-                          borderRadius: BorderRadius.circular(20),
-                          elevation: 2,
-                          child: InkWell(
-                            onTap: () => _abrirPaywall(publicacion),
-                            borderRadius: BorderRadius.circular(20),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 6,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.star,
-                                    color: Colors.white,
-                                    size: 13,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Destacá · \$99',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (publicacion.destacada)
-                      Positioned(
-                        top: 7,
-                        left: 7,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFF7A59),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.18),
-                                blurRadius: 4,
-                              ),
-                            ],
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.star, color: Colors.white, size: 13),
-                              SizedBox(width: 3),
-                              Text(
-                                'PREMIUM',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -737,27 +659,131 @@ class _InicioPageState extends State<InicioPage> {
                       ),
                       const Spacer(),
 
-                      // indicador de publicación destacada
+                      // Etiqueta Premium o acceso para destacar la publicación.
                       if (publicacion.destacada)
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.star,
-                              color: Color(0xFFFF7A59),
-                              size: 15,
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFEEE8),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: const Color(0xFFFFB49F),
                             ),
-                            SizedBox(width: 3),
-                            Expanded(
-                              child: Text(
-                                'PUBLICACIÓN PREMIUM',
-                                style: TextStyle(
-                                  color: Color(0xFFFF7A59),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                          ),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.workspace_premium,
+                                  color: Color(0xFFE96849),
+                                  size: 16,
+                                ),
+                                SizedBox(width: 5),
+                                Text(
+                                  'PUBLICACIÓN PREMIUM',
+                                  style: TextStyle(
+                                    color: Color(0xFFE96849),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else if (_mostrarOfertaPremium(publicacion))
+                        Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(11),
+                          child: InkWell(
+                            onTap: () => _abrirPaywall(publicacion),
+                            borderRadius: BorderRadius.circular(11),
+                            child: Ink(
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFF684B),
+                                    Color(0xFFFF8A45),
+                                  ],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
+                                borderRadius: BorderRadius.circular(11),
+                                border: Border.all(
+                                  color: const Color(0xFFFFB49F),
+                                  width: 1,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFFF7A59)
+                                        .withValues(alpha: 0.30),
+                                    blurRadius: 7,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 7,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.workspace_premium,
+                                      color: Colors.white,
+                                      size: 23,
+                                    ),
+                                    SizedBox(width: 5),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '¡PREMIUM!',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.1,
+                                            ),
+                                          ),
+                                          SizedBox(height: 2),
+                                          Text(
+                                            '7 días x solo \$99 ',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.arrow_forward_ios,
+                                      color: Colors.white,
+                                      size: 12,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                          ],
+                          ),
                         ),
                     ],
                   ),

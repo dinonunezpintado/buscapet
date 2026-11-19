@@ -54,8 +54,9 @@ class _ChatPageState extends State<ChatPage> {
   bool _premiumActivo(Map<String, dynamic>? datos) {
     if (datos == null ||
         datos['esPremium'] != true ||
-        datos['estadoPlan'] != 'premium')
+        datos['estadoPlan'] != 'premium') {
       return false;
+    }
     final fin = datos['fechaFinPremium'];
     DateTime? fecha;
     if (fin is Timestamp) fecha = fin.toDate();
@@ -153,11 +154,7 @@ class _ChatPageState extends State<ChatPage> {
                         // Los mensajes propios y los ya leídos no se modifican.
                         _service
                             .marcarMensajesComoLeidos(mensajes: mensajes)
-                            .catchError((error) {
-                              debugPrint(
-                                'Error al marcar mensajes como leídos: $error',
-                              );
-                            });
+                            .catchError((_) {});
 
                         if (mensajes.isEmpty) {
                           return const Center(

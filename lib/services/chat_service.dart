@@ -14,8 +14,9 @@ class ChatService {
   bool _premiumVigente(Map<String, dynamic>? datos) {
     if (datos == null ||
         datos['esPremium'] != true ||
-        datos['estadoPlan'] != 'premium')
+        datos['estadoPlan'] != 'premium') {
       return false;
+    }
 
     final fin = datos['fechaFinPremium'];
     DateTime? fechaFin;

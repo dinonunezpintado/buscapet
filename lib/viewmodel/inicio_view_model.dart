@@ -24,10 +24,7 @@ class InicioViewModel extends ChangeNotifier {
 
     try {
       publicaciones = await _servicio.obtenerPublicaciones();
-    } catch (error, stackTrace) {
-      debugPrint('error al cargar publicaciones: $error');
-      debugPrintStack(stackTrace: stackTrace);
-
+    } catch (error) {
       mensajeError =
           'No se pudieron cargar las publicaciones.\n\nDetalle: $error';
     } finally {

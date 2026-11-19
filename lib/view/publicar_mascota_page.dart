@@ -108,7 +108,6 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
         });
       }
     } catch (error) {
-      debugPrint('Error al seleccionar imagen: $error');
 
       if (!mounted) {
         return;
@@ -201,7 +200,6 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
         const SnackBar(content: Text('¡Publicación creada correctamente!')),
       );
     } catch (error) {
-      debugPrint('Error al publicar mascota: $error');
 
       if (!mounted) {
         return;

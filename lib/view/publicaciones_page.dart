@@ -183,7 +183,7 @@ class _PublicacionesPageState extends State<PublicacionesPage> {
                               ClipRRect(borderRadius: BorderRadius.circular(10), child: Container(
                                 width: 112, height: 132, color: const Color(0xFFF7F9F6), alignment: Alignment.center,
                                 child: p.urlImagen.trim().isNotEmpty
-                                    ? Image.network(p.urlImagen, width: 112, height: 132, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _imagenAlternativa())
+                                    ? Image.network(p.urlImagen, width: 112, height: 132, fit: BoxFit.contain, errorBuilder: (_, _, _) => _imagenAlternativa())
                                     : _imagenAlternativa(),
                               )),
                               const SizedBox(width: 12),

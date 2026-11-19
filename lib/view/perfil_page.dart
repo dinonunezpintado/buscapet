@@ -361,8 +361,9 @@ class _PerfilPageState extends State<PerfilPage> {
     final apellido = (datos?['apellido'] ?? '').toString().trim();
     final completo = '$nombre $apellido'.trim();
     if (completo.isNotEmpty) return completo;
-    if ((_usuario?.displayName ?? '').trim().isNotEmpty)
+    if ((_usuario?.displayName ?? '').trim().isNotEmpty) {
       return _usuario!.displayName!;
+    }
     return 'Usuario BUSCAPET';
   }
 
@@ -743,7 +744,7 @@ class _PerfilPageState extends State<PerfilPage> {
                                           ? Image.network(
                                               imagen,
                                               fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
+                                              errorBuilder: (_, _, _) =>
                                                   _imagenVacia(),
                                             )
                                           : _imagenVacia(),
@@ -898,23 +899,6 @@ class _PerfilPageState extends State<PerfilPage> {
               Card(
                 color: Colors.white,
                 child: ListTile(
-                  leading: const Icon(Icons.exit_to_app, color: _naranja),
-                  title: const Text(
-                    'Salir de BUSCAPET',
-                    style: TextStyle(
-                      color: _naranja,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: const Text('Cerrar la aplicación'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _salirDeLaApp,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                color: Colors.white,
-                child: ListTile(
                   leading: const Icon(Icons.delete_forever, color: _naranja),
                   title: const Text(
                     'Eliminar mi cuenta',
@@ -936,6 +920,30 @@ class _PerfilPageState extends State<PerfilPage> {
                   onTap: _eliminandoCuenta ? null : _eliminarCuenta,
                 ),
               ),
+              const SizedBox(height: 18),
+              Align(
+                alignment: Alignment.center,
+                child: TextButton.icon(
+                  onPressed: _salirDeLaApp,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.black45,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.exit_to_app, size: 17),
+                  label: const Text(
+                    'Salir de la aplicación',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
             ],
           );
         },

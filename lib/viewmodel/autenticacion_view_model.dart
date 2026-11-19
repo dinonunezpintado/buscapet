@@ -31,42 +31,26 @@ class AutenticacionViewModel extends ChangeNotifier {
   }
 
   Future<void> configurarNotificaciones() async {
-    debugPrint(
-      'INICIANDO CONFIGURACIÓN DE NOTIFICACIONES',
-    );
-
+    
     try {
       final mensajeria = FirebaseMessaging.instance;
 
-      debugPrint('ANTES DEL PERMISO');
+      
+      await mensajeria.requestPermission();
 
-      final configuracion =
-          await mensajeria.requestPermission();
-
-      debugPrint(
-        'PERMISO: ${configuracion.authorizationStatus}',
-      );
-
-      debugPrint('ANTES DEL TOKEN');
-
+      
+      
       final token = await mensajeria.getToken();
 
-      debugPrint('TOKEN FCM: $token');
-
+      
       final usuario = _autenticacion.currentUser;
 
       if (usuario == null) {
-        debugPrint(
-          'NO HAY USUARIO AUTENTICADO',
-        );
-        return;
+                return;
       }
 
       if (token == null) {
-        debugPrint(
-          'NO SE PUDO OBTENER EL TOKEN FCM',
-        );
-        return;
+                return;
       }
 
       await _firestore
@@ -76,14 +60,7 @@ class AutenticacionViewModel extends ChangeNotifier {
         'tokenFCM': token,
       }, SetOptions(merge: true));
 
-      debugPrint(
-        'TOKEN FCM GUARDADO EN FIRESTORE',
-      );
-    } catch (e) {
-      debugPrint(
-        'ERROR AL CONFIGURAR NOTIFICACIONES: $e',
-      );
-    }
+          } catch (_) {}
   }
 
 Future<bool> iniciarSesion(
