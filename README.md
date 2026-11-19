@@ -1,20 +1,12 @@
 # BUSCAPET
 
-```{=html}
 <p align="center">
-```
-`<img src="assets/images/logo.png" alt="Logo de BUSCAPET" width="220">`{=html}
-```{=html}
+  <img src="assets/images/logo.png" alt="Logo de BUSCAPET" width="220">
 </p>
-```
-```{=html}
+
 <p align="center">
-```
-**Aplicación móvil para ayudar en la búsqueda y el reencuentro de
-mascotas.**
-```{=html}
+  **Aplicación móvil para ayudar en la búsqueda y el reencuentro de mascotas.**
 </p>
-```
 
 ------------------------------------------------------------------------
 
@@ -174,10 +166,9 @@ BUSCAPET es un proyecto académico en desarrollo creado por Daniel Howell y Dino
 
 ------------------------------------------------------------------------
 
-```{=html}
 <p align="center">
-```
-**BUSCAPET --- Juntos los encontramos.**
-```{=html}
+
+**BUSCAPET - Juntos los encontramos.**
+
 </p>
-```
+

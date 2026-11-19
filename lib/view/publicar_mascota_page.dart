@@ -67,9 +67,7 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
       ),
     );
 
-    if (!mounted || ubicacion == null) {
-      return;
-    }
+    if (!mounted || ubicacion == null) return;
 
     setState(() {
       _ubicacionSeleccionada = ubicacion;
@@ -83,9 +81,7 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
   }
 
   Future<void> _seleccionarImagen() async {
-    if (_seleccionandoImagen || _publicando) {
-      return;
-    }
+    if (_seleccionandoImagen || _publicando) return;
 
     setState(() {
       _seleccionandoImagen = true;
@@ -98,9 +94,7 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
         maxWidth: 1600,
       );
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       if (archivo != null) {
         setState(() {
@@ -108,10 +102,9 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
         });
       }
     } catch (error) {
+      debugPrint('Error al seleccionar imagen: $error');
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -128,9 +121,7 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
   }
 
   void _quitarImagen() {
-    if (_publicando) {
-      return;
-    }
+    if (_publicando) return;
 
     setState(() {
       _imagenSeleccionada = null;
@@ -140,9 +131,7 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
   Future<void> _continuar() async {
     FocusScope.of(context).unfocus();
 
-    if (_publicando) {
-      return;
-    }
+    if (_publicando) return;
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -191,19 +180,18 @@ class _PublicarMascotaPageState extends State<PublicarMascotaPage> {
         longitud: _ubicacionSeleccionada?.longitude,
       );
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
+
+      if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
       messenger.showSnackBar(
         const SnackBar(content: Text('¡Publicación creada correctamente!')),
       );
     } catch (error) {
+      debugPrint('Error al publicar mascota: $error');
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
